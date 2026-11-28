@@ -1,0 +1,24 @@
+name: Action smoke test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python action/smoke.py
+      - uses: ./
+        with:
+          repository: action-fixture
+          base: base
+          head: head
+          args-json: '["--fail-on", "no-control", "--json-out", "action-result.json"]'
+      - name: Verify negative control
+        run: |
+          python -c 'import json; p=json.load(open("action-result.json")); assert p["summary"].get("fix_confirmed") == 1, p["summary"]'
