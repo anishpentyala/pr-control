@@ -1,0 +1,38 @@
+name: PR negative control
+description: Run head pytest tests against base and head code and report transitions.
+author: Anish Pentyala
+branding:
+  icon: check-circle
+  color: blue
+inputs:
+  repository:
+    description: Local clone containing both refs. No fetch is performed.
+    default: .
+  base:
+    description: Base ref already available in the local clone.
+    required: true
+  head:
+    description: Head ref already available in the local clone.
+    required: true
+  args-json:
+    description: JSON array of additional CLI arguments. Never evaluated as shell code.
+    default: '[]'
+runs:
+  using: composite
+  steps:
+    - name: Install pr-control in a temporary environment
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        python -m venv --system-site-packages "$RUNNER_TEMP/pr-control-venv"
+        "$RUNNER_TEMP/pr-control-venv/bin/python" -m pip install "$ACTION_PATH"
+    - name: Run negative control
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        PR_CONTROL_REPOSITORY: ${{ inputs.repository }}
+        PR_CONTROL_BASE: ${{ inputs.base }}
+        PR_CONTROL_HEAD: ${{ inputs.head }}
+        PR_CONTROL_ARGS_JSON: ${{ inputs.args-json }}
+      run: '"$RUNNER_TEMP/pr-control-venv/bin/python" "$ACTION_PATH/action/run.py"'
