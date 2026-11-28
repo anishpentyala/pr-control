@@ -567,3 +567,38 @@ This is before/after checking for trusted code, not a sandbox, atomic snapshot,
 concurrent-edit guarantee or security attestation. A change restored before
 the after-snapshot is invisible. Implicit fixtures, configuration, dependencies
 and arbitrary untracked paths are not added to this explicit-input policy.
+
+## GitHub Action
+
+The composite Action is tested on Linux with Python 3.9+ provided by the
+caller. macOS has not been runner-tested. Check out the tool at a reviewed commit and use its
+local path, or use a pinned commit of this repository. The clone being checked
+must already contain both refs; the Action never fetches refs or uses a token.
+Install any dependencies of the tested project before this step.
+
+```yaml
+permissions:
+  contents: read
+steps:
+  - uses: actions/checkout@v5
+    with:
+      fetch-depth: 0
+      persist-credentials: false
+  - uses: actions/setup-python@v6
+    with:
+      python-version: '3.12'
+  # Replace REVIEWED_COMMIT with a full commit SHA you have reviewed.
+  - uses: anishpentyala/pr-control@REVIEWED_COMMIT
+    with:
+      base: ${{ github.event.pull_request.base.sha }}
+      head: ${{ github.event.pull_request.head.sha }}
+      args-json: '["--fail-on", "no-control", "--json-out", "control.json"]'
+```
+
+Inputs are passed as arguments, never shell-evaluated. `args-json` is a JSON
+array of CLI arguments; the CLI's exit code is preserved. The Action installs
+the tool and its dependencies with pip in a temporary virtual environment.
+It makes no API calls and does not post comments or upload reports. The tested
+code still runs arbitrary Python with the runner's access, environment and
+network: this is not a sandbox. Use only trusted code on disposable runners,
+never `pull_request_target` with untrusted head code or a runner holding secrets.
